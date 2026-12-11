@@ -17,11 +17,17 @@ function fixture({ displayMode = "ghost", withEditorSuggestion = true } = {}) {
   };
   let suggestion = "继续检查";
   let epoch = 1;
+  let generationStatus;
   const runtime = {
     getContext: () => ({ hasUI: true, ui }),
     getEpoch: () => epoch,
     suggestionDisplayMode: displayMode,
     getSuggestion: () => suggestion,
+    getGenerationStatus: () => generationStatus,
+    setGenerationStatus: (status, generationId) => {
+      if (generationId !== undefined && generationId !== epoch) return;
+      generationStatus = status;
+    },
     getPanelSuggestionStatus: () => undefined,
     getPanelUsageStatus: () => undefined,
     setPanelUsageStatus() {},
@@ -85,16 +91,19 @@ test("widget mode clears the host suggestion and retains the widget", () => {
   assert.equal(typeof item.widgets.at(-1).content, "function");
 });
 
-test("generation status is visible and stale work cannot overwrite a newer turn", async () => {
+test("generation status is visible, survives refresh, and stale work cannot overwrite a newer turn", async () => {
   const item = fixture();
   const sink = new PiSuggestionSink(item.runtime);
   await sink.setGenerationStatus("generating", 1);
-  assert.deepEqual(item.statuses.at(-1), { key: "suggester", text: "✦ prompt suggestion: generating…" });
+  const lastSuggestionStatus = () => item.statuses.filter((entry) => entry.key === "suggester").at(-1);
+  assert.deepEqual(lastSuggestionStatus(), { key: "suggester", text: "✦ prompt suggestion: generating…" });
+  refreshSuggesterUi(item.runtime);
+  assert.deepEqual(lastSuggestionStatus(), { key: "suggester", text: "✦ prompt suggestion: generating…" });
   item.setEpoch(2);
   await sink.setGenerationStatus("failed", 1);
-  assert.deepEqual(item.statuses.at(-1), { key: "suggester", text: "✦ prompt suggestion: generating…" });
+  assert.deepEqual(lastSuggestionStatus(), { key: "suggester", text: "✦ prompt suggestion: generating…" });
   await sink.setGenerationStatus("failed", 2);
-  assert.deepEqual(item.statuses.at(-1), { key: "suggester", text: "⚠ prompt suggestion: failed" });
+  assert.deepEqual(lastSuggestionStatus(), { key: "suggester", text: "⚠ prompt suggestion: failed" });
   await sink.setGenerationStatus(undefined, 2);
-  assert.deepEqual(item.statuses.at(-1), { key: "suggester", text: undefined });
+  assert.deepEqual(lastSuggestionStatus(), { key: "suggester", text: undefined });
 });

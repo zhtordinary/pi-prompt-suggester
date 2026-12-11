@@ -1,5 +1,5 @@
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
-import type { SuggestionContextSummary, TurnContext } from "../../domain/suggestion.js";
+import type { SuggestionContextSummary, SuggestionGenerationStatus, TurnContext } from "../../domain/suggestion.js";
 import type { ExtensionUsageSummary } from "./ui-context.js";
 
 export interface EditorHistoryState {
@@ -15,6 +15,7 @@ export class RuntimeRef {
 	private lastTurnContext: TurnContext | undefined;
 	private lastContextSummary: SuggestionContextSummary | undefined;
 	private panelSuggestionStatus: string | undefined;
+	private generationStatus: { status: SuggestionGenerationStatus; generationId?: number } | undefined;
 	private panelUsageStatus: string | undefined;
 	private extensionUsage: ExtensionUsageSummary | undefined;
 	private panelLogStatus: { level: "debug" | "info" | "warn" | "error"; text: string } | undefined;
@@ -76,6 +77,15 @@ export class RuntimeRef {
 
 	public getPanelSuggestionStatus(): string | undefined {
 		return this.panelSuggestionStatus;
+	}
+
+	public setGenerationStatus(status: SuggestionGenerationStatus | undefined, generationId?: number): void {
+		if (generationId !== undefined && generationId !== this.generationEpoch) return;
+		this.generationStatus = status === undefined ? undefined : { status, generationId };
+	}
+
+	public getGenerationStatus(): SuggestionGenerationStatus | undefined {
+		return this.generationStatus?.status;
 	}
 
 	public setPanelUsageStatus(text: string | undefined): void {

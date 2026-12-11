@@ -378,6 +378,45 @@ test("TurnEndOrchestrator exposes generation and failure status", async () => {
   assert.deepEqual(aborted.sink.statuses, ["generating", "aborted"]);
 });
 
+test("TurnEndOrchestrator marks generation before a delayed model request settles", async () => {
+  let release;
+  let startedResolve;
+  const started = new Promise((resolve) => { startedResolve = resolve; });
+  const pending = new Promise((resolve) => { release = resolve; });
+  const state = makeState();
+  const statuses = [];
+  const sink = {
+    showSuggestion: async () => {},
+    clearSuggestion: async () => {},
+    setGenerationStatus: async (status) => statuses.push(status),
+    setUsage: async () => {},
+  };
+  const orchestrator = new TurnEndOrchestrator({
+    config,
+    seedStore: { load: async () => null },
+    stateStore: { load: async () => state, recordUsage: async () => {}, save: async () => {} },
+    stalenessChecker: { check: async () => ({ stale: false }) },
+    reseedRunner: { trigger: async () => {} },
+    suggestionEngine: {
+      suggest: async () => {
+        startedResolve();
+        await pending;
+        return { kind: "suggestion", text: "next prompt", metadata: {} };
+      },
+    },
+    suggestionSink: sink,
+    logger: { info() {}, debug() {}, warn() {}, error() {} },
+    checkForStaleness: false,
+  });
+
+  const handling = orchestrator.handle(turn());
+  await started;
+  assert.deepEqual(statuses, ["generating"]);
+  release();
+  await handling;
+  assert.deepEqual(statuses, ["generating", undefined]);
+});
+
 test("TurnEndOrchestrator writes sanitized diagnostics and lets fast_path_continue bypass repeated rejection", async () => {
   const none = await runOrchestrator({ text: "", usage: { inputTokens: 1, outputTokens: 2, cacheReadTokens: 0, cacheWriteTokens: 0, totalTokens: 3, costTotal: 0, reasoningTokens: 4 }, diagnostics: diagnostics({ errorMessage: "Bearer [redacted]", thinkingBlockCount: 0, thinkingChars: 0, contentBlockTypes: [] }) });
   const noneEntry = none.entries.find((entry) => entry.message === "suggestion.none");

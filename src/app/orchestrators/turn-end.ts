@@ -1,5 +1,5 @@
 import type { PromptSuggesterConfig } from "../../config/types.js";
-import type { NoSuggestionReason, SuggestionContextSummary, SuggestionResult, TurnContext } from "../../domain/suggestion.js";
+import type { NoSuggestionReason, SuggestionContextSummary, SuggestionGenerationStatus, SuggestionResult, TurnContext } from "../../domain/suggestion.js";
 import { addUsageStats } from "../../domain/usage.js";
 import type { SuggestionUsageStats } from "../../domain/state.js";
 import type { SuggesterVariantStore } from "../../infra/pi/suggester-variant-store.js";
@@ -10,8 +10,6 @@ import { buildSuggestionContextSummary, sanitizeSummaryPreview } from "../servic
 import type { SuggestionEngine } from "../services/suggestion-engine.js";
 import type { StalenessChecker } from "../services/staleness-checker.js";
 import type { ReseedRunner } from "./reseed-runner.js";
-
-export type SuggestionGenerationStatus = "generating" | "failed" | "aborted";
 
 export interface SuggestionSink {
 	showSuggestion(text: string, options?: { restore?: boolean; generationId?: number }): Promise<void>;
@@ -63,6 +61,8 @@ export class TurnEndOrchestrator {
 			assistantCacheWriteTokens: turn.assistantUsage?.cacheWriteTokens,
 		});
 
+		if (!this.isCurrentGeneration(generationId)) return;
+		await this.deps.suggestionSink.setGenerationStatus?.("generating", generationId);
 		const [seed, state] = await Promise.all([this.deps.seedStore.load(), this.deps.stateStore.load()]);
 		const activeVariantName = this.deps.variantStore?.getActiveVariantName() ?? "default";
 		if (state.pendingNextTurnObservation && turn.assistantUsage) {
@@ -112,7 +112,6 @@ export class TurnEndOrchestrator {
 		};
 		if (!this.isCurrentGeneration(generationId)) return;
 		const effectiveConfig = this.deps.variantStore?.getEffectiveConfig(this.deps.config) ?? this.deps.config;
-		await this.deps.suggestionSink.setGenerationStatus?.("generating", generationId);
 		const startedAt = Date.now();
 		let suggestion: SuggestionResult;
 		try {

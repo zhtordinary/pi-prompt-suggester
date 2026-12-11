@@ -2,6 +2,7 @@ import type { SeedKeyFileCategory } from "./seed.js";
 
 export type TurnStatus = "success" | "error" | "aborted";
 export type SuggestionStrategy = "compact" | "transcript-steering";
+export type SuggestionGenerationStatus = "generating" | "failed" | "aborted";
 
 export type NoSuggestionReason =
 	| "explicit_no_suggestion"

@@ -1,5 +1,6 @@
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import type { PromptSuggesterConfig } from "../../config/types.js";
+import type { SuggestionGenerationStatus } from "../../domain/suggestion.js";
 import type { SuggesterVariantStore } from "./suggester-variant-store.js";
 import { getConfiguredModelDisplay } from "./display.js";
 import type { RuntimeRef } from "./runtime-ref.js";
@@ -27,6 +28,8 @@ export interface UiContextLike {
 	setSuggestion(text: string | undefined): void;
 	getPanelSuggestionStatus(): string | undefined;
 	setPanelSuggestionStatus(text: string | undefined): void;
+	getGenerationStatus(): SuggestionGenerationStatus | undefined;
+	setGenerationStatus(status: SuggestionGenerationStatus | undefined, generationId?: number): void;
 	getPanelUsageStatus(): string | undefined;
 	setPanelUsageStatus(text: string | undefined): void;
 	getExtensionUsage(): ExtensionUsageSummary | undefined;
@@ -55,6 +58,8 @@ export function createUiContext(params: {
 		setSuggestion: (text) => runtimeRef.setSuggestion(text),
 		getPanelSuggestionStatus: () => runtimeRef.getPanelSuggestionStatus(),
 		setPanelSuggestionStatus: (text) => runtimeRef.setPanelSuggestionStatus(text),
+		getGenerationStatus: () => runtimeRef.getGenerationStatus(),
+		setGenerationStatus: (status, generationId) => runtimeRef.setGenerationStatus(status, generationId),
 		getPanelUsageStatus: () => runtimeRef.getPanelUsageStatus(),
 		setPanelUsageStatus: (text) => runtimeRef.setPanelUsageStatus(text),
 		getExtensionUsage: () => runtimeRef.getExtensionUsage(),

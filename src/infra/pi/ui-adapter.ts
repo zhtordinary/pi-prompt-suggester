@@ -1,6 +1,7 @@
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { truncateToWidth, visibleWidth, wrapTextWithAnsi } from "@earendil-works/pi-tui";
-import type { SuggestionGenerationStatus, SuggestionSink } from "../../app/orchestrators/turn-end.js";
+import type { SuggestionSink } from "../../app/orchestrators/turn-end.js";
+import type { SuggestionGenerationStatus } from "../../domain/suggestion.js";
 import type { SuggestionUsageStats } from "../../domain/state.js";
 import { formatTokens } from "./display.js";
 import { getSuggestionStatusText, usesGhostEditor, usesWidgetSuggestion } from "./suggestion-display-mode.js";
@@ -49,6 +50,13 @@ function setReaderEditorSuggestion(ctx: ExtensionContext, suggestion: string | u
 	ui.setEditorSuggestion?.(suggestion);
 }
 
+function generationStatusText(status: SuggestionGenerationStatus | undefined): string | undefined {
+	if (status === "generating") return "✦ prompt suggestion: generating…";
+	if (status === "failed") return "⚠ prompt suggestion: failed";
+	if (status === "aborted") return "⚠ prompt suggestion: cancelled";
+	return undefined;
+}
+
 function setReaderExtensionUsage(ctx: ExtensionContext, usage: ExtensionUsageSummary | undefined): boolean {
 	const ui = ctx.ui as ExtensionContext["ui"] & {
 		setExtensionUsage?: (key: string, usage: ExtensionUsageSummary | undefined) => void;
@@ -70,7 +78,7 @@ export function refreshSuggesterUi(runtime: UiContextLike): void {
 }
 
 function refreshSuggesterUiForContext(ctx: ExtensionContext, runtime: UiContextLike): void {
-	ctx.ui.setStatus("suggester", undefined);
+	ctx.ui.setStatus("suggester", generationStatusText(runtime.getGenerationStatus()));
 	ctx.ui.setStatus("suggester-events", undefined);
 	ctx.ui.setStatus("suggester-usage", undefined);
 	setReaderEditorSuggestion(
@@ -188,14 +196,8 @@ export class PiSuggestionSink implements SuggestionSink {
 		if (generationId !== undefined && generationId !== this.runtime.getEpoch()) return;
 		const ctx = this.runtime.getContext();
 		if (!ctx?.hasUI) return;
-		const text = status === "generating"
-			? "✦ prompt suggestion: generating…"
-			: status === "failed"
-				? "⚠ prompt suggestion: failed"
-				: status === "aborted"
-					? "⚠ prompt suggestion: cancelled"
-					: undefined;
-		ctx.ui.setStatus("suggester", text);
+		this.runtime.setGenerationStatus(status, generationId);
+		refreshSuggesterUi(this.runtime);
 	}
 
 	public async setUsage(usage: { suggester: SuggestionUsageStats; seeder: SuggestionUsageStats }): Promise<void> {

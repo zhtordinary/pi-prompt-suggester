@@ -169,6 +169,7 @@ export default function suggester(pi: ExtensionAPI) {
 			}
 			const composition = await setRuntimeContext(ctx);
 			composition.runtimeRef.bumpEpoch();
+			composition.runtimeRef.setGenerationStatus(undefined);
 			syncSuggestionUi(ctx, composition);
 			await composition.orchestrators.sessionStart.handle();
 		},
@@ -179,6 +180,7 @@ export default function suggester(pi: ExtensionAPI) {
 				const composition = await compositionPromise;
 				if (composition.runtimeRef.getContext()?.sessionManager === ctx.sessionManager) {
 					composition.runtimeRef.bumpEpoch();
+					composition.runtimeRef.setGenerationStatus(undefined);
 					composition.runtimeRef.clearContext();
 				}
 				composition.accounting.abortInFlightForShutdown();
@@ -204,15 +206,17 @@ export default function suggester(pi: ExtensionAPI) {
 		onAgentEnd: async (turn, ctx) => {
 			if (!turn) return;
 			const composition = await setRuntimeContext(ctx);
-			if (!await refreshModelConfig(ctx, composition)) return;
-			syncSuggestionUi(ctx, composition);
-			composition.runtimeRef.setLastTurnContext(turn);
 			const generationId = composition.runtimeRef.bumpEpoch();
+			composition.runtimeRef.setGenerationStatus(undefined);
+			syncSuggestionUi(ctx, composition);
+			if (!await refreshModelConfig(ctx, composition)) return;
+			composition.runtimeRef.setLastTurnContext(turn);
 			try {
 				await composition.orchestrators.agentEnd.handle(turn, generationId);
 			} catch (error) {
 				if (!ctx.signal?.aborted && !composition.accounting.isClosing) {
-					if (ctx.hasUI) ctx.ui.setStatus("suggester", "⚠ prompt suggestion: failed");
+					composition.runtimeRef.setGenerationStatus("failed", generationId);
+					syncSuggestionUi(ctx, composition);
 					throw error;
 				}
 			}
@@ -220,14 +224,16 @@ export default function suggester(pi: ExtensionAPI) {
 		onAgentSettled: (event, ctx) => {
 			const activeComposition = composition;
 			if (!activeComposition || !event.aborted || activeComposition.runtimeRef.getContext()?.sessionManager !== ctx.sessionManager) return;
-			if (ctx.hasUI) ctx.ui.setStatus("suggester", undefined);
 			activeComposition.runtimeRef.bumpEpoch();
+			activeComposition.runtimeRef.setGenerationStatus(undefined);
+			if (ctx.hasUI) refreshSuggesterUi(getUiContext(activeComposition));
 			activeComposition.accounting.abortInFlightForAbort();
 		},
 		onUserSubmit: async (event: InputEvent, ctx) => {
 			const composition = await setRuntimeContext(ctx);
-			syncSuggestionUi(ctx, composition);
 			composition.runtimeRef.bumpEpoch();
+			composition.runtimeRef.setGenerationStatus(undefined);
+			syncSuggestionUi(ctx, composition);
 			await composition.orchestrators.userSubmit.handle({
 				turnId: ctx.sessionManager.getLeafId() ?? `input-${Date.now()}`,
 				userPrompt: event.text,
