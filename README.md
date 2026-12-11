@@ -6,7 +6,7 @@
 
 共享源码位于 `~/Sync/pi-state/agent/packages/pi-prompt-suggester/`，各设备通过 `~/.pi/agent/packages/pi-prompt-suggester` 注册和加载。源码只保存一份；更新后按 `pi-sync-maintenance` 的本地 Package 流程快照并核验三机同步。已运行的会话使用启动时的扩展实例，重载需要单独授权。
 
-本包基于 [guwidoe/pi-prompt-suggester](https://github.com/guwidoe/pi-prompt-suggester) 修改，保留其 MIT 许可。`package.json` 的版本、包内 `CHANGELOG.md` 和本包的独立快照是版本真源；Pi 提供的运行时依赖声明为 peer dependencies，源码目录不保存 `node_modules`。
+本包由 zhtordinary 独立维护，按 MIT 许可证保留原作者署名。`package.json` 的版本、包内 `CHANGELOG.md` 和本包的独立快照是版本真源；Pi 提供的运行时依赖声明为 peer dependencies，源码目录不保存 `node_modules`。
 
 ## 使用与上下文策略
 

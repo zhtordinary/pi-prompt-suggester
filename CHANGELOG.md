@@ -76,4 +76,4 @@
 
 ## 0.3.10-local.1 - 2026-10-27
 
-- 基于 [guwidoe/pi-prompt-suggester](https://github.com/guwidoe/pi-prompt-suggester) 建立独立可加载本地 Pi Package，接通共享源码、隔离测试与配置目录（`4e8add8`）。
+- 建立独立可加载本地 Pi Package，接通共享源码、隔离测试与配置目录，并保留原作者 MIT 署名（`4e8add8`）。
