@@ -1,6 +1,6 @@
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { truncateToWidth, visibleWidth, wrapTextWithAnsi } from "@earendil-works/pi-tui";
-import type { SuggestionSink } from "../../app/orchestrators/turn-end.js";
+import type { SuggestionGenerationStatus, SuggestionSink } from "../../app/orchestrators/turn-end.js";
 import type { SuggestionUsageStats } from "../../domain/state.js";
 import { formatTokens } from "./display.js";
 import { getSuggestionStatusText, usesGhostEditor, usesWidgetSuggestion } from "./suggestion-display-mode.js";
@@ -182,6 +182,20 @@ export class PiSuggestionSink implements SuggestionSink {
 		this.runtime.setSuggestion(undefined);
 		this.runtime.setPanelSuggestionStatus(undefined);
 		refreshSuggesterUi(this.runtime);
+	}
+
+	public async setGenerationStatus(status: SuggestionGenerationStatus | undefined, generationId?: number): Promise<void> {
+		if (generationId !== undefined && generationId !== this.runtime.getEpoch()) return;
+		const ctx = this.runtime.getContext();
+		if (!ctx?.hasUI) return;
+		const text = status === "generating"
+			? "✦ prompt suggestion: generating…"
+			: status === "failed"
+				? "⚠ prompt suggestion: failed"
+				: status === "aborted"
+					? "⚠ prompt suggestion: cancelled"
+					: undefined;
+		ctx.ui.setStatus("suggester", text);
 	}
 
 	public async setUsage(usage: { suggester: SuggestionUsageStats; seeder: SuggestionUsageStats }): Promise<void> {

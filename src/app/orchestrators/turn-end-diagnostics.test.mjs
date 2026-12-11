@@ -357,7 +357,7 @@ async function runOrchestrator(result, currentTurn = turn(), steeringHistory = [
   };
   const state = makeState(steeringHistory);
   const stateStore = { load: async () => state, recordUsage: async () => {}, save: async (next) => Object.assign(state, next) };
-  const sink = { shown: [], cleared: 0, showSuggestion: async (text) => sink.shown.push(text), clearSuggestion: async () => { sink.cleared += 1; }, setUsage: async () => {} };
+  const sink = { shown: [], cleared: 0, statuses: [], showSuggestion: async (text) => sink.shown.push(text), clearSuggestion: async () => { sink.cleared += 1; }, setGenerationStatus: async (status) => sink.statuses.push(status), setUsage: async () => {} };
   const orchestrator = new TurnEndOrchestrator({
     config: orchestratorConfig, seedStore: { load: async () => null }, stateStore, stalenessChecker: { check: async () => ({ stale: false }) },
     reseedRunner: { trigger: async () => {} }, suggestionEngine: engineFor(result, orchestratorConfig), suggestionSink: sink, logger, checkForStaleness: false,
@@ -366,6 +366,17 @@ async function runOrchestrator(result, currentTurn = turn(), steeringHistory = [
   await new Promise((resolve) => setTimeout(resolve, 25));
   return { entries, sink, eventLog };
 }
+
+test("TurnEndOrchestrator exposes generation and failure status", async () => {
+  const generated = await runOrchestrator({ text: "next prompt", diagnostics: diagnostics({ textChars: 11 }) });
+  assert.deepEqual(generated.sink.statuses, ["generating", undefined]);
+
+  const failed = await runOrchestrator({ text: "", diagnostics: diagnostics({ contentBlockTypes: [], textBlockCount: 0, textChars: 0, thinkingBlockCount: 0, thinkingChars: 0, stopReason: "error" }) });
+  assert.deepEqual(failed.sink.statuses, ["generating", "failed"]);
+
+  const aborted = await runOrchestrator({ text: "", diagnostics: diagnostics({ contentBlockTypes: [], textBlockCount: 0, textChars: 0, thinkingBlockCount: 0, thinkingChars: 0, stopReason: "aborted" }) });
+  assert.deepEqual(aborted.sink.statuses, ["generating", "aborted"]);
+});
 
 test("TurnEndOrchestrator writes sanitized diagnostics and lets fast_path_continue bypass repeated rejection", async () => {
   const none = await runOrchestrator({ text: "", usage: { inputTokens: 1, outputTokens: 2, cacheReadTokens: 0, cacheWriteTokens: 0, totalTokens: 3, costTotal: 0, reasoningTokens: 4 }, diagnostics: diagnostics({ errorMessage: "Bearer [redacted]", thinkingBlockCount: 0, thinkingChars: 0, contentBlockTypes: [] }) });

@@ -1,5 +1,5 @@
 import type { PromptSuggesterConfig } from "../../config/types.js";
-import type { SuggestionContextSummary, TurnContext } from "../../domain/suggestion.js";
+import type { NoSuggestionReason, SuggestionContextSummary, SuggestionResult, TurnContext } from "../../domain/suggestion.js";
 import { addUsageStats } from "../../domain/usage.js";
 import type { SuggestionUsageStats } from "../../domain/state.js";
 import type { SuggesterVariantStore } from "../../infra/pi/suggester-variant-store.js";
@@ -11,9 +11,12 @@ import type { SuggestionEngine } from "../services/suggestion-engine.js";
 import type { StalenessChecker } from "../services/staleness-checker.js";
 import type { ReseedRunner } from "./reseed-runner.js";
 
+export type SuggestionGenerationStatus = "generating" | "failed" | "aborted";
+
 export interface SuggestionSink {
 	showSuggestion(text: string, options?: { restore?: boolean; generationId?: number }): Promise<void>;
 	clearSuggestion(options?: { generationId?: number }): Promise<void>;
+	setGenerationStatus?: (status: SuggestionGenerationStatus | undefined, generationId?: number) => Promise<void>;
 	setUsage(usage: { suggester: SuggestionUsageStats; seeder: SuggestionUsageStats }): Promise<void>;
 }
 
@@ -34,6 +37,14 @@ export interface TurnEndOrchestratorDeps {
 
 function normalizeSuggestionForComparison(value: string): string {
 	return value.replace(/\s+/g, " ").trim().toLowerCase();
+}
+
+function generationStatusForNoSuggestion(reason: NoSuggestionReason | undefined): SuggestionGenerationStatus | undefined {
+	if (reason === "aborted") return "aborted";
+	if (reason === "request_error" || reason === "provider_incompatible" || reason === "thinking_only_truncated" || reason === "thinking_only_stopped") {
+		return "failed";
+	}
+	return undefined;
 }
 
 export class TurnEndOrchestrator {
@@ -101,21 +112,28 @@ export class TurnEndOrchestrator {
 		};
 		if (!this.isCurrentGeneration(generationId)) return;
 		const effectiveConfig = this.deps.variantStore?.getEffectiveConfig(this.deps.config) ?? this.deps.config;
+		await this.deps.suggestionSink.setGenerationStatus?.("generating", generationId);
 		const startedAt = Date.now();
-		const suggestion = await this.deps.suggestionEngine.suggest(
-			turn,
-			seed,
-			steering,
-			{
-				modelRef:
-					effectiveConfig.inference.suggesterModel === "session-default"
-						? undefined
-						: effectiveConfig.inference.suggesterModel,
-				thinkingLevel: effectiveConfig.inference.suggesterThinking,
-				responseSpeed: effectiveConfig.inference.suggesterResponseSpeed,
-			},
-			effectiveConfig,
-		);
+		let suggestion: SuggestionResult;
+		try {
+			suggestion = await this.deps.suggestionEngine.suggest(
+				turn,
+				seed,
+				steering,
+				{
+					modelRef:
+						effectiveConfig.inference.suggesterModel === "session-default"
+							? undefined
+							: effectiveConfig.inference.suggesterModel,
+					thinkingLevel: effectiveConfig.inference.suggesterThinking,
+					responseSpeed: effectiveConfig.inference.suggesterResponseSpeed,
+				},
+				effectiveConfig,
+			);
+		} catch (error) {
+			await this.deps.suggestionSink.setGenerationStatus?.("failed", generationId);
+			throw error;
+		}
 		const latencyMs = Date.now() - startedAt;
 		const metadata = {
 			...suggestion.metadata,
@@ -189,6 +207,7 @@ export class TurnEndOrchestrator {
 			});
 			await this.deps.suggestionSink.clearSuggestion({ generationId });
 			await this.deps.suggestionSink.setUsage({ suggester: nextUsage, seeder: state.seederUsage });
+			await this.deps.suggestionSink.setGenerationStatus?.(generationStatusForNoSuggestion(metadata.noSuggestionReason), generationId);
 			if (this.isCurrentGeneration(generationId)) {
 				await this.deps.stateStore.save({
 					...state,
@@ -223,6 +242,7 @@ export class TurnEndOrchestrator {
 			});
 			await this.deps.suggestionSink.clearSuggestion({ generationId });
 			await this.deps.suggestionSink.setUsage({ suggester: nextUsage, seeder: state.seederUsage });
+			await this.deps.suggestionSink.setGenerationStatus?.(undefined, generationId);
 			if (this.isCurrentGeneration(generationId)) {
 				await this.deps.stateStore.save({
 					...state,
@@ -240,6 +260,7 @@ export class TurnEndOrchestrator {
 		this.deps.onContextSummary?.(finalizeSummary(generatedOutcome, suggestion.text), generationId);
 		await this.deps.suggestionSink.showSuggestion(suggestion.text, { generationId });
 		await this.deps.suggestionSink.setUsage({ suggester: nextUsage, seeder: state.seederUsage });
+		await this.deps.suggestionSink.setGenerationStatus?.(undefined, generationId);
 		if (this.isCurrentGeneration(generationId)) {
 			await this.deps.stateStore.save({
 				...state,

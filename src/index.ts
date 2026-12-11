@@ -211,12 +211,16 @@ export default function suggester(pi: ExtensionAPI) {
 			try {
 				await composition.orchestrators.agentEnd.handle(turn, generationId);
 			} catch (error) {
-				if (!ctx.signal?.aborted && !composition.accounting.isClosing) throw error;
+				if (!ctx.signal?.aborted && !composition.accounting.isClosing) {
+					if (ctx.hasUI) ctx.ui.setStatus("suggester", "⚠ prompt suggestion: failed");
+					throw error;
+				}
 			}
 		},
 		onAgentSettled: (event, ctx) => {
 			const activeComposition = composition;
 			if (!activeComposition || !event.aborted || activeComposition.runtimeRef.getContext()?.sessionManager !== ctx.sessionManager) return;
+			if (ctx.hasUI) ctx.ui.setStatus("suggester", undefined);
 			activeComposition.runtimeRef.bumpEpoch();
 			activeComposition.accounting.abortInFlightForAbort();
 		},

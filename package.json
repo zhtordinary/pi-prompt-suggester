@@ -1,6 +1,6 @@
 {
   "name": "pi-prompt-suggester",
-  "version": "0.3.13",
+  "version": "0.3.14",
   "type": "module",
   "files": ["README.md", "CHANGELOG.md", "LICENSE", "config", "src", "package.json"],
   "description": "提示词建议：根据项目和会话生成下一条输入。使用 /suggester 查看状态，使用 /suggesterSettings 调整设置。",
