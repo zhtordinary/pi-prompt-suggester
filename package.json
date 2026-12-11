@@ -1,0 +1,43 @@
+{
+  "name": "pi-prompt-suggester",
+  "version": "0.3.13",
+  "type": "module",
+  "files": ["README.md", "CHANGELOG.md", "LICENSE", "config", "src", "package.json"],
+  "description": "提示词建议：根据项目和会话生成下一条输入。使用 /suggester 查看状态，使用 /suggesterSettings 调整设置。",
+  "keywords": ["pi-package", "local"],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zhtordinary/pi-prompt-suggester.git"
+  },
+  "scripts": {
+    "test": "node --test src/app/orchestrators/*.test.mjs src/app/services/*.test.mjs src/infra/logging/*.test.mjs src/infra/model/*.test.mjs src/infra/pi/*.test.mjs"
+  },
+  "pi": {
+    "extensions": ["./src/index.ts"]
+  },
+  "piWeb": {
+    "modelSettings": {
+      "version": 1,
+      "label": "Suggester",
+      "directory": "prompt-suggester",
+      "model": { "kind": "reference", "paths": ["inference.suggesterModel", "inference.seederModel"], "follow": "session-default" },
+      "thinking": { "paths": ["inference.suggesterThinking", "inference.seederThinking"], "fallback": "session-default", "autoBehavior": "model", "options": ["session-default", "auto", "off", "minimal", "low", "medium", "high", "xhigh", "max"] },
+      "speed": { "paths": ["inference.suggesterResponseSpeed", "inference.seederResponseSpeed"] }
+    },
+    "usageAccounting": {
+      "version": 1,
+      "legacy": { "layout": "project-session-v1", "directory": "prompt-suggester", "customType": "suggester-usage", "stats": ["suggestionUsage", "seederUsage"] }
+    }
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-agent-core": "*",
+    "@earendil-works/pi-ai": "*",
+    "@earendil-works/pi-coding-agent": "*",
+    "@earendil-works/pi-tui": "*"
+  },
+  "devDependencies": {
+    "jiti": "^2.7.0",
+    "pi-subagents": "0.79.2"
+  }
+}
