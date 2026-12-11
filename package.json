@@ -37,7 +37,9 @@
     "@earendil-works/pi-tui": "*"
   },
   "devDependencies": {
+    "@types/node": "25.5.0",
     "jiti": "^2.7.0",
-    "pi-subagents": "0.79.2"
+    "pi-subagents": "0.79.2",
+    "typescript": "5.9.3"
   }
 }
