@@ -19,6 +19,10 @@ jobs:
         with:
           node-version: 22
           registry-url: https://registry.npmjs.org
+      - name: Upgrade npm for Trusted Publishing
+        run: npm install --global npm@11.6.2
+      - name: Verify npm toolchain
+        run: node --version && npm --version
       - name: Install dependencies
         run: npm install --no-package-lock --ignore-scripts
       - name: Verify package tag
