@@ -1,9 +1,5 @@
 # Changelog
 
-## 0.3.16 - 2026-12-12
-
-- 修正 npm Trusted Publishing 发布链路：使用无长期 token 的 OIDC、显式 provenance 生成及 npm 11.21.3，确保新版本带有可验证的 provenance attestation。
-
 ## 0.3.15 - 2026-12-12
 
 - 将 Suggester 的生成状态保存为运行时会话状态；主回合完成后持续显示 `generating`，普通 UI 刷新不会清除状态，建议生成完成、失败或取消后再切换到对应终态。

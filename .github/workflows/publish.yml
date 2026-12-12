@@ -18,7 +18,6 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 24
-          package-manager-cache: false
       - name: Upgrade npm for Trusted Publishing
         run: npm install --global npm@11.21.3
       - name: Verify npm toolchain
@@ -31,5 +30,5 @@ jobs:
         run: npx tsc --noEmit
       - name: Test
         run: npm test
-      - name: Publish with provenance
-        run: env -u NODE_AUTH_TOKEN npm publish --provenance --access public --registry=https://registry.npmjs.org
+      - name: Publish with Trusted Publishing
+        run: env -u NODE_AUTH_TOKEN npm publish --access public --registry=https://registry.npmjs.org
