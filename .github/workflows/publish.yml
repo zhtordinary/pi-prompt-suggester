@@ -17,10 +17,10 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
-          node-version: 22
-          registry-url: https://registry.npmjs.org
+          node-version: 24
+          package-manager-cache: false
       - name: Upgrade npm for Trusted Publishing
-        run: npm install --global npm@11.6.2
+        run: npm install --global npm@11.21.3
       - name: Verify npm toolchain
         run: node --version && npm --version
       - name: Install dependencies
@@ -32,4 +32,4 @@ jobs:
       - name: Test
         run: npm test
       - name: Publish with provenance
-        run: npm publish --access public
+        run: env -u NODE_AUTH_TOKEN npm publish --provenance --access public --registry=https://registry.npmjs.org
