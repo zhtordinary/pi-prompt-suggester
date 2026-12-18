@@ -132,6 +132,7 @@ export class ReseedRunner {
 								: this.deps.config.inference.seederModel,
 						thinkingLevel: this.deps.config.inference.seederThinking,
 						responseSpeed: this.deps.config.inference.seederResponseSpeed,
+						maxRetries: this.deps.config.inference.seederMaxRetries,
 					},
 					runId,
 					signal: controller.signal,

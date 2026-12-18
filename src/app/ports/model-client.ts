@@ -12,6 +12,7 @@ export interface ModelInvocationSettings {
 	modelRef?: string;
 	thinkingLevel?: ThinkingLevel | InferenceDefault;
 	responseSpeed?: ResponseSpeed;
+	maxRetries?: number;
 }
 
 export type SuggestionModelContext = SuggestionPromptContext | TranscriptSuggestionPromptContext;

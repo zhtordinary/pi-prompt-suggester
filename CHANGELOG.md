@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.16 - 2026-12-18
+
+- 限制 transcript-steering 只发送最新的配置消息窗口，并按字符预算截断；图片内容改为小型占位文本，避免完整会话和图片数据进入辅助模型请求。
+- 增加 Provider-facing payload 回归断言，验证实际模型调用收到的已裁剪 transcript，而不只验证中间 PromptContext。
+
 ## 0.3.15 - 2026-12-12
 
 - 将 Suggester 的生成状态保存为运行时会话状态；主回合完成后持续显示 `generating`，普通 UI 刷新不会清除状态，建议生成完成、失败或取消后再切换到对应终态。

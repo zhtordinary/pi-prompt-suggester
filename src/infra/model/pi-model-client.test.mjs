@@ -12,6 +12,7 @@ const { PiModelClient } = await jiti.import("./pi-model-client.ts");
 const { ReseedRunner } = await jiti.import("../../app/orchestrators/reseed-runner.ts");
 const { StalenessChecker } = await jiti.import("../../app/services/staleness-checker.ts");
 const { computeConfigFingerprint } = await jiti.import("../../app/services/seed-metadata.ts");
+const { TranscriptPromptContextBuilder } = await jiti.import("../../app/services/transcript-prompt-context-builder.ts");
 const { CURRENT_GENERATOR_VERSION, SEEDER_PROMPT_VERSION, SUGGESTION_PROMPT_VERSION } = await jiti.import("../../domain/seed.ts");
 
 async function fixture(t) {
@@ -159,6 +160,57 @@ test("a configured response speed reaches the provider payload", async (t) => {
     await client.completePrompt("fixture", undefined, { responseSpeed });
   }
   assert.deepEqual(bodies, [{ ...body, service_tier: "ultrafast" }, { model: model.id, marker: true }, body]);
+});
+
+test("transcript steering sends the bounded transcript to the provider", async (t) => {
+  const project = await fixture(t), api = "fixture-transcript-window", source = "suggester-transcript-window";
+  const model = { api, provider: "fixture", id: "transcript-model" };
+  const providerRequests = [];
+  registerApiProvider({
+    api,
+    stream: () => { throw new Error("not used"); },
+    streamSimple: (_actual, context) => {
+      providerRequests.push(context);
+      return { result: async () => ({ content: [{ type: "text", text: "next suggestion" }], stopReason: "stop" }) };
+    },
+  }, source);
+  t.after(() => unregisterApiProviders(source));
+
+  const config = {
+    suggestion: {
+      transcriptMaxMessages: 2,
+      transcriptMaxChars: 40,
+      customInstruction: "",
+      noSuggestionToken: "[no suggestion]",
+      maxSuggestionChars: 200,
+    },
+    steering: { maxChangedExamples: 3 },
+  };
+  const user = (text) => ({ role: "user", content: [{ type: "text", text }], timestamp: Date.now() });
+  const assistant = (text) => ({
+    role: "assistant", content: [{ type: "text", text }], api, provider: "fixture", model: model.id,
+    usage: { input: 1, output: 1, cacheRead: 0, cacheWrite: 0, totalTokens: 2, cost: { total: 0 } },
+    stopReason: "stop", timestamp: Date.now(),
+  });
+  const context = new TranscriptPromptContextBuilder(config, {
+    getActiveTranscript: () => ({
+      systemPrompt: "fixture system",
+      messages: [user("old message"), assistant("old answer"), user("latest user"), assistant("latest answer")],
+      sessionId: "session",
+    }),
+  }).build(null, { recentChanged: [] });
+  const client = new PiModelClient({ getContext: () => ({ model, modelRegistry: { getAll: () => [model], getApiKeyAndHeaders: async () => ({ ok: true }) } }) }, noLog, project);
+
+  const result = await client.generateSuggestion(context);
+  assert.equal(result.text, "next suggestion");
+  assert.equal(providerRequests.length, 1);
+  assert.equal(providerRequests[0].messages[0].role, "system");
+  assert.equal(providerRequests[0].messages[0].content, "fixture system");
+  const sentTranscript = providerRequests[0].messages.slice(1, -1);
+  assert.equal(sentTranscript.length, 2);
+  assert.doesNotMatch(JSON.stringify(sentTranscript), /old message|old answer/);
+  assert.match(JSON.stringify(sentTranscript), /latest user|latest answer/);
+  assert.match(providerRequests[0].messages.at(-1).content[0].text, /transcript/i);
 });
 
 test("a registered provider error cannot masquerade as an unsent registry failure", async (t) => {

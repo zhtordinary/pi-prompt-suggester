@@ -319,6 +319,7 @@ async function generateSuggestionForVariant(
 					: effectiveConfig.inference.suggesterModel,
 			thinkingLevel: effectiveConfig.inference.suggesterThinking,
 			responseSpeed: effectiveConfig.inference.suggesterResponseSpeed,
+			maxRetries: effectiveConfig.inference.suggesterMaxRetries,
 		},
 		effectiveConfig,
 	);

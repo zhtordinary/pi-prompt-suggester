@@ -17,6 +17,7 @@
 - **三层上下文（`compact` 模式）**：优先提供当前回合（最新用户输入、最新 AI 可见回复、中英文未决问题与工具信号），其次提供最近 3 轮完整可见对话及更早的 `EarlierUserPrompts` 锚点，最后附带低权重精简项目背景，并默认省略仓库审计型 `openQuestions`。
 - **精确动态 `keyFiles`**：从现有项目 Seed 中按当前/近期触及文件、目录与显式路径/技术标识匹配最多 3 个相关文件，避免通用文件名误注入背景。
 - **空建议诊断与快速继续**：区分 7 类空建议原因（`explicit_no_suggestion`、`provider_incompatible`、`request_error`、`aborted`、`thinking_only_truncated`、`thinking_only_stopped`、`empty_content`）并记录脱敏响应诊断；报错或中止后的快捷 `"continue"` 不受历史重复拒绝抑制。
+- **Transcript steering 边界**：按配置只发送最新的消息窗口和字符预算，超长消息会截断，图片会替换为占位文本；system prompt 单独保留，不把完整会话或图片数据直接交给辅助模型。
 
 ### 命令与显示模式
 
@@ -25,7 +26,7 @@
 - `/suggester context` 只读查看当前运行会话内存保存的最近一次 Suggester 三层上下文摘要、命中 `keyFiles` 与响应诊断（不发起新一轮模型请求）。
 - `/suggester reseed` 手动更新项目索引。
 - `/suggester seed-trace [limit]` 查看最近一次 Seeder 持久日志轨迹。
-- `/suggesterSettings` 打开交互设置面板；也支持 `/suggester model|thinking|instruction|variant|ab|config`。Reader 的「插件模型」可设置用户级的 Suggester 与 Seeder 共用默认模型和推理强度；项目覆盖及单独配置仍优先。
+- `/suggesterSettings` 打开交互设置面板；也支持 `/suggester model|thinking|instruction|variant|ab|config`。Reader 的「插件模型」可设置用户级的 Suggester 与 Seeder 共用默认模型、推理强度和 0–5 次额外模型请求重试；项目覆盖及单独配置仍优先。
 - Reader 的 `ghost` 模式通过可选的 `ctx.ui.setEditorSuggestion(text | undefined)` 显示输入建议，按 `Tab` 或右箭头接受；不支持该接口的宿主不会因其缺失而失败。
 - 终端 Pi 继续使用 Ghost Editor；`widget` 模式可用 `F2` 接受。
 

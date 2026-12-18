@@ -764,6 +764,7 @@ export class PiModelClient implements ModelClient {
 			apiKey,
 			headers,
 			reasoning,
+			maxRetries: settings?.maxRetries ?? 1,
 			sessionId,
 			...(signal ? { signal } : {}),
 			onPayload: async (input: unknown, requestModel?: Model<any>) => {

@@ -57,6 +57,8 @@ export interface InferenceConfig {
 	suggesterThinking: ThinkingLevel | InferenceDefault;
 	seederResponseSpeed?: ResponseSpeed;
 	suggesterResponseSpeed?: ResponseSpeed;
+	seederMaxRetries: number;
+	suggesterMaxRetries: number;
 }
 
 export interface PromptSuggesterConfig {

@@ -166,6 +166,8 @@ const inferenceValidators: ValidatorMap<InferenceConfig> = {
 	suggesterThinking: isThinkingLevel,
 	seederResponseSpeed: isResponseSpeed,
 	suggesterResponseSpeed: isResponseSpeed,
+	seederMaxRetries: (value) => typeof value === "number" && isNonNegativeInteger(value) && value <= 5,
+	suggesterMaxRetries: (value) => typeof value === "number" && isNonNegativeInteger(value) && value <= 5,
 };
 const inferenceShape: InferenceConfig = {
 	seederModel: "session-default",
@@ -174,6 +176,8 @@ const inferenceShape: InferenceConfig = {
 	suggesterThinking: "session-default",
 	seederResponseSpeed: "default",
 	suggesterResponseSpeed: "default",
+	seederMaxRetries: 1,
+	suggesterMaxRetries: 1,
 };
 
 function normalizeSection<T extends object>(

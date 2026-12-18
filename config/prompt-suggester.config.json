@@ -44,6 +44,8 @@
     "seederModel": "session-default",
     "suggesterModel": "session-default",
     "seederThinking": "session-default",
-    "suggesterThinking": "session-default"
+    "suggesterThinking": "session-default",
+    "seederMaxRetries": 1,
+    "suggesterMaxRetries": 1
   }
 }

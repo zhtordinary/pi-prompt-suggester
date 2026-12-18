@@ -1,6 +1,6 @@
 {
   "name": "pi-prompt-suggester",
-  "version": "0.3.15",
+  "version": "0.3.16",
   "type": "module",
   "files": ["README.md", "CHANGELOG.md", "LICENSE", "config", "src", "package.json"],
   "description": "提示词建议：根据项目和会话生成下一条输入。使用 /suggester 查看状态，使用 /suggesterSettings 调整设置。",
@@ -23,7 +23,8 @@
       "directory": "prompt-suggester",
       "model": { "kind": "reference", "paths": ["inference.suggesterModel", "inference.seederModel"], "follow": "session-default" },
       "thinking": { "paths": ["inference.suggesterThinking", "inference.seederThinking"], "fallback": "session-default", "autoBehavior": "model", "options": ["session-default", "auto", "off", "minimal", "low", "medium", "high", "xhigh", "max"] },
-      "speed": { "paths": ["inference.suggesterResponseSpeed", "inference.seederResponseSpeed"] }
+      "speed": { "paths": ["inference.suggesterResponseSpeed", "inference.seederResponseSpeed"] },
+      "retry": { "paths": ["inference.suggesterMaxRetries", "inference.seederMaxRetries"], "fallback": 1 }
     },
     "usageAccounting": {
       "version": 1,
