@@ -30,6 +30,5 @@ jobs:
         run: npx tsc --noEmit
       - name: Test
         run: npm test
-      # npm provenance rejects this private source repository; keep the OIDC publish tokenless.
-      - name: Publish with Trusted Publishing
-        run: env -u NODE_AUTH_TOKEN npm publish --access public --registry=https://registry.npmjs.org
+      - name: Publish with Trusted Publishing and provenance
+        run: env -u NODE_AUTH_TOKEN npm publish --provenance --access public --registry=https://registry.npmjs.org
